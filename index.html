@@ -6,7 +6,7 @@
 <title>SoCal Squash — Find players. Find courts. Play.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=Press+Start+2P&family=Lobster&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
@@ -152,7 +152,7 @@
     background: linear-gradient(180deg, #14052B 0%, #2B0B4F 28%, #5B1A8B 50%, #B3238F 68%, #FF4F6D 84%, #FF8A1F 100%);
     color: var(--chalk);
     overflow: hidden;
-    padding: 96px 0 240px;
+    padding: 96px 0 330px;
   }
   .hero .wrap{
     position: relative;
@@ -205,26 +205,164 @@
   }
   @keyframes grid-roll{ to{ background-position: 0 64px; } }
   /* 8-bit squash rally, drawn on a tiny canvas and scaled up in whole pixels */
-  .hero-court{
+  .hero-stage{
     --court-scale: 4;
     position: absolute;
     left: 50%;
     bottom: 12px;
     transform: translateX(-50%);
     width: calc(144px * var(--court-scale));
+    z-index: 4;
+  }
+  .hero-court{
+    display: block;
+    width: 100%;
     height: auto;
-    z-index: 2;
     image-rendering: crisp-edges;
     image-rendering: pixelated;
     pointer-events: none;
   }
-  @media (max-width: 900px){ .hero-court{ --court-scale: 3; } }
-  @media (max-width: 620px){ .hero-court{ --court-scale: 2; } }
+  /* pixel speech bubbles, one per player */
+  .bubble{
+    position: absolute;
+    bottom: calc(34px * var(--court-scale) - 4px);
+    width: max-content;
+    max-width: calc(78px * var(--court-scale));
+    padding: 10px 12px;
+    background: var(--chalk);
+    color: var(--court-blue-deep);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    line-height: 1.7;
+    border: 3px solid var(--court-blue-deep);
+    box-shadow: 4px 4px 0 var(--court-blue-deep);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .18s steps(3), transform .18s steps(3);
+    pointer-events: none;
+  }
+  .bubble.show{ opacity: 1; transform: none; }
+  .bubble::after{               /* pixel tail */
+    content: "";
+    position: absolute;
+    bottom: -13px;
+    left: 18px;
+    width: 8px; height: 8px;
+    background: var(--chalk);
+    border-right: 3px solid var(--court-blue-deep);
+    border-bottom: 3px solid var(--court-blue-deep);
+    box-shadow: 3px 3px 0 var(--court-blue-deep);
+    transform: rotate(45deg);
+  }
+  .bubble-a{ left: calc(50px * var(--court-scale) - 28px); }
+  .bubble-b{ left: calc(90px * var(--court-scale) - 60px); }
+  .bubble-b::after{ left: auto; right: 22px; }
+  /* donate button floats down from the top of the hero */
+  .donate-drop{
+    position: absolute;
+    left: 50%;
+    top: calc(-1 * (var(--court-scale) * 12px + 62px));
+    margin-left: -105px;
+    width: 210px;
+    z-index: 5;
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    font-family: 'Lobster', cursive;
+    font-size: 34px;
+    line-height: 1;
+    letter-spacing: .02em;
+    padding: 14px 10px 16px;
+    color: #fff;
+    text-shadow: 2px 2px 0 #ff00a8, 4px 4px 0 #4b0082;
+    background: linear-gradient(115deg, #ffd700, #ff3cac, #00e5ff, #7cff3c, #ffd700);
+    background-size: 300% 300%;
+    border: 5px double #fff;
+    border-radius: 18px;
+    box-shadow: 0 0 0 4px #ff00a8, 0 0 28px 6px rgba(255,215,0,.9), 0 0 60px 14px rgba(255,0,168,.55);
+    visibility: hidden;
+    transform: translateY(var(--drop-from, -600px));
+  }
+  .donate-link{ color: inherit; text-decoration: none; display: block; }
+  .donate-link::after{ content: ""; position: absolute; inset: -5px; border-radius: 18px; }
+  .donate-x{
+    position: absolute;
+    top: -16px; right: -16px;
+    z-index: 2;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    background: #14052B;
+    color: #fff;
+    font: 700 22px/1 Inter, sans-serif;
+    padding: 0 0 3px;
+    cursor: pointer;
+    box-shadow: 0 0 0 2px #14052B, 0 2px 8px rgba(0,0,0,.5);
+    text-shadow: none;
+  }
+  .donate-x:hover, .donate-x:focus-visible{ background: #FF2E93; }
+  .donate-drop.drop:hover, .donate-drop.drop:focus-within{ animation-play-state: paused, paused, running; }
+  .donate-drop.closed, .hero-fx.closed{ display: none !important; }
+  .donate-drop::before, .donate-drop::after{
+    content: "\2726";
+    position: absolute;
+    font-family: Inter, sans-serif;
+    font-size: 26px;
+    color: #fff;
+    text-shadow: 0 0 10px #ffd700, 0 0 20px #ff00a8;
+    animation: donate-twinkle 1s steps(2) infinite;
+  }
+  .donate-drop::before{ top: -18px; left: -14px; }
+  .donate-drop::after{ bottom: -18px; right: -12px; animation-delay: .5s; }
+  .donate-drop:hover, .donate-drop:focus-visible{ filter: brightness(1.15) saturate(1.3); }
+  .donate-drop.drop{
+    visibility: visible;
+    animation: donate-fall 1.1s cubic-bezier(.3,.7,.4,1) forwards, donate-gaudy 2.4s ease-in-out 1.1s infinite, donate-shift 3s linear 1.1s infinite;
+  }
+  .donate-drop.still{ visibility: visible; transform: none; animation: none; }
+  @keyframes donate-fall{
+    0%{ transform: translateY(var(--drop-from, -600px)) rotate(-8deg); }
+    70%{ transform: translateY(8px) rotate(3deg); }
+    85%{ transform: translateY(-5px) rotate(-2deg); }
+    100%{ transform: translateY(0) rotate(0); }
+  }
+  @keyframes donate-gaudy{
+    0%,100%{ transform: translateY(0) scale(1) rotate(-1.5deg); }
+    50%{ transform: translateY(-5px) scale(1.07) rotate(1.5deg); }
+  }
+  @keyframes donate-shift{ to{ background-position: 300% 50%; } }
+  @keyframes donate-twinkle{ 0%{ opacity: 1; transform: scale(1); } 100%{ opacity: .2; transform: scale(.5); } }
+  /* calm, small Donate button that appears under the court after the big one is closed */
+  .hero-stage{ transition: bottom .35s ease; }
+  .hero.has-mini .hero-stage{ bottom: 62px; }
+  .donate-mini{
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 7;
+    padding: 9px 22px;
+    font: 600 .85rem/1 Inter, system-ui, sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #fff;
+    background: rgba(20,5,43,.72);
+    border: 1px solid rgba(255,255,255,.55);
+    border-radius: 999px;
+  }
+  .donate-mini[hidden]{ display: none; }
+  .donate-mini:hover, .donate-mini:focus-visible{ background: #14052B; border-color: #fff; }
+  .donate-mini.pop{ animation: mini-pop .35s ease-out; }
+  @keyframes mini-pop{ 0%{ transform: translateX(-50%) scale(.4); opacity: 0; } 70%{ transform: translateX(-50%) scale(1.08); opacity: 1; } 100%{ transform: translateX(-50%) scale(1); } }
+  .hero-fx{ position:absolute; inset:0; width:100%; height:100%; z-index:6; pointer-events:none; }
+  @media (max-width: 900px){ .hero-stage{ --court-scale: 3; } }
+  @media (max-width: 620px){ .hero-stage{ --court-scale: 2; } .bubble{ font-size: 7px; padding: 8px 9px; } .donate-drop{ font-size: 26px; width: 160px; margin-left: -80px; padding: 10px 8px 12px; } }
   @media (max-width: 1100px){
     .hero-sun{ opacity: 0.5; width: 300px; }
   }
   @media (max-width: 760px){
-    .hero{ padding: 72px 0 200px; }
+    .hero{ padding: 72px 0 280px; }
     .hero-grid{ height: 170px; }
     .hero-sun{ right: 50%; transform: translateX(50%); bottom: 150px; width: 240px; opacity: 0.32; }
   }
@@ -934,7 +1072,14 @@
     <circle cx="200" cy="200" r="200" fill="url(#sunGrad)" mask="url(#sunMask)"/>
   </svg>
   <div class="hero-grid" aria-hidden="true"></div>
-  <canvas id="heroCourt" class="hero-court" width="144" height="48" aria-hidden="true"></canvas>
+  <div class="hero-stage" id="heroStage">
+    <canvas id="heroCourt" class="hero-court" width="144" height="48" aria-hidden="true"></canvas>
+    <div class="bubble bubble-a" id="bubbleA">Man, what's the best way to support squash in Southern California?</div>
+    <div class="bubble bubble-b" id="bubbleB">Glad you asked! You can donate here!</div>
+    <div class="donate-drop" id="donateDrop"><a class="donate-link" href="donate.html">Donate</a><button type="button" class="donate-x" id="donateX" aria-label="Close the donate button">&times;</button></div>
+  </div>
+  <canvas class="hero-fx" id="heroFx" aria-hidden="true"></canvas>
+  <a class="donate-mini" id="donateMini" href="donate.html" hidden>Donate</a>
   <div class="wrap">
     <h1>SoCal Squash, where the <em>sun</em> <span class="white-part">meets the</span> <em>court</em>.</h1>
     <p class="lede">SoCal Squash is the official US Squash affiliate for the game of squash in Southern California. We are a 501(c)(3) non-profit organization, dedicated to promoting squash and connecting the community. Our region spans as far north as San Luis Obispo, all the way down to San Diego.</p>
@@ -1205,7 +1350,7 @@
     const W = cv.width, H = cv.height;      // 144 x 48 logical pixels
     const FLOOR = 41, WALL_X = 132;
     const TICK = 80;                         // ~12 fps, so motion steps like an old console
-    const LOOP = 5100;                       // one rally, then it repeats
+    const LOOP = 5100;                       // end of the rally; the ball then rests
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const A = { x: 50, shirt:'#FF6A1F', shorts:'#FFF1E8', band:'#FF2E93', hair:'#7A3412', skin:'#E8A27A', hits:[500, 3040], phase:0 };
@@ -1318,19 +1463,122 @@
       for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1);
     }
 
-    if (reduce){ render(560); return; }                // static frame for people who prefer less motion
-    let last = -1, vis = true;
-    const start = performance.now();
+    // ---- Dialogue + donate button (plays once, after the ball's second bounce) ----
+    const bubA = document.getElementById('bubbleA'), bubB = document.getElementById('bubbleB');
+    const donate = document.getElementById('donateDrop'), stage = document.getElementById('heroStage');
+    const T_A_ON = 4500, T_A_OFF = 7600, T_B_ON = 7800, T_DROP = 10200;
+    let dropped = false;
+    function setDrop(){                       // fall from the top edge of the hero to the resting spot
+      const hero = cv.closest('.hero');
+      if (!hero || !donate) return;
+      const from = (stage.offsetTop + donate.offsetTop) + donate.offsetHeight + 8;
+      donate.style.setProperty('--drop-from', '-' + from + 'px');
+    }
+
+    // ---- Fireworks, sparks and spinning coins around the Donate button ----
+    const fx = document.getElementById('heroFx');
+    let fxOn = false, fxClosed = false;
+    function startFx(){
+      if (fxOn || fxClosed || !fx) return; fxOn = true;
+      const hero = cv.closest('.hero'), g = fx.getContext('2d');
+      let w = 0, h = 0, parts = [], coins = [], lastBurst = 0, lastCoin = 0, prev = performance.now();
+      const COLORS = ['#FFD700','#FF3CAC','#00E5FF','#7CFF3C','#FFFFFF','#FF6A1F'];
+      function size(){ const dpr = Math.min(window.devicePixelRatio || 1, 2); w = hero.clientWidth; h = hero.clientHeight; fx.width = w * dpr; fx.height = h * dpr; g.setTransform(dpr,0,0,dpr,0,0); }
+      size(); window.addEventListener('resize', size);
+      function center(){ const hr = hero.getBoundingClientRect(), br = donate.getBoundingClientRect(); return [br.left - hr.left + br.width/2, br.top - hr.top + br.height/2, br.width, br.height]; }
+      function burst(){
+        const c = center(), ang0 = Math.random()*6.28;
+        const bx = c[0] + (Math.random()-.5) * (c[2] + 260), by = c[1] + (Math.random()-.5) * 110 - 20;
+        const col = COLORS[(Math.random()*COLORS.length)|0], n = 34;
+        for (let i = 0; i < n; i++){
+          const a = ang0 + i/n*6.283, v = 90 + Math.random()*110;
+          parts.push({x:bx, y:by, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:1, d:.9+Math.random()*.5, c:Math.random()<.25?'#fff':col});
+        }
+      }
+      function coin(){
+        const c = center();
+        coins.push({x:c[0]+(Math.random()-.5)*c[2]*.8, y:c[1]+c[3]*.5, vx:(Math.random()-.5)*110, vy:10+Math.random()*40, r:9+Math.random()*5, spin:Math.random()*6.28, sv:5+Math.random()*7, tilt:(Math.random()-.5)*.8});
+      }
+      function drawCoin(k){
+        const sx = Math.abs(Math.cos(k.spin)), face = Math.cos(k.spin) > 0;
+        g.save(); g.translate(k.x, k.y); g.rotate(k.tilt);
+        g.scale(Math.max(sx, .12), 1);
+        const gr = g.createLinearGradient(-k.r,-k.r,k.r,k.r); gr.addColorStop(0,'#FFF3A0'); gr.addColorStop(.5,'#FFC400'); gr.addColorStop(1,'#B8860B');
+        g.fillStyle = gr; g.strokeStyle = '#7A5200'; g.lineWidth = 2;
+        g.beginPath(); g.arc(0,0,k.r,0,6.283); g.fill(); g.stroke();
+        g.strokeStyle = 'rgba(122,82,0,.55)'; g.lineWidth = 1; g.beginPath(); g.arc(0,0,k.r*.68,0,6.283); g.stroke();
+        if (sx > .45 && face){ g.fillStyle = '#7A5200'; g.font = 'bold ' + Math.round(k.r*1.15) + 'px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 0, 1); }
+        g.restore();
+      }
+      function frame(now){
+        const dt = Math.min((now - prev)/1000, .05); prev = now;
+        if (fxClosed){ g.clearRect(0,0,w,h); return; }
+        if (!document.hidden && vis){
+          if (now - lastBurst > 700){ burst(); if (Math.random()<.5) burst(); lastBurst = now; }
+          if (now - lastCoin > 110){ coin(); lastCoin = now; }
+          g.clearRect(0,0,w,h);
+          g.globalCompositeOperation = 'lighter';
+          parts = parts.filter(p => p.life > 0);
+          for (const p of parts){
+            p.vy += 140*dt; p.vx *= .985; p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt/p.d;
+            g.globalAlpha = Math.max(p.life, 0); g.fillStyle = p.c;
+            g.fillRect(p.x-1.5, p.y-1.5, 3, 3);
+            g.globalAlpha = Math.max(p.life,0)*.4; g.fillRect(p.x-p.vx*.03-1, p.y-p.vy*.03-1, 2, 2);
+          }
+          g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+          coins = coins.filter(k => k.y < h + 20);
+          for (const k of coins){ k.vy += 520*dt; k.x += k.vx*dt; k.y += k.vy*dt; k.spin += k.sv*dt; drawCoin(k); }
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+    function dialogue(t){
+      if (bubA) bubA.classList.toggle('show', t >= T_A_ON && t < T_A_OFF);
+      if (bubB) bubB.classList.toggle('show', t >= T_B_ON);
+      if (donate && !dropped && !fxClosed && t >= T_DROP){
+        dropped = true; setDrop(); donate.classList.add('drop'); setTimeout(startFx, 900);
+      }
+    }
+
+    const xBtn = document.getElementById('donateX');
+    try { if (sessionStorage.getItem('sqDonateClosed') === '1') fxClosed = true; } catch (e) {}
+    const mini = document.getElementById('donateMini'), heroEl = cv.closest('.hero');
+    function showMini(animate){
+      if (!mini) return;
+      mini.hidden = false;
+      if (heroEl) heroEl.classList.add('has-mini');
+      if (animate && !reduce) mini.classList.add('pop');
+    }
+    function closeDonate(){
+      fxClosed = true;
+      showMini(true);
+      donate.classList.add('closed'); if (fx) fx.classList.add('closed');
+      try { sessionStorage.setItem('sqDonateClosed', '1'); } catch (e) {}
+    }
+    if (xBtn) xBtn.addEventListener('click', closeDonate);
+    if (fxClosed){ donate.classList.add('closed'); if (fx) fx.classList.add('closed'); showMini(false); }
+
+    if (reduce){                              // static end state for people who prefer less motion
+      render(560);
+      if (bubB) bubB.classList.add('show');
+      if (donate) donate.classList.add('still');
+      return;
+    }
+    let last = -1, vis = true, start = null;
     function loop(now){
       if (vis){
-        const tq = Math.floor(((now - start) % LOOP) / TICK) * TICK;
-        if (tq !== last){ last = tq; render(tq); }
+        if (start === null) start = now;      // the clock starts when the court is first on screen
+        const tq = Math.floor((now - start) / TICK) * TICK;
+        if (tq !== last){ last = tq; render(tq); dialogue(tq); }
       }
       requestAnimationFrame(loop);
     }
     if ('IntersectionObserver' in window){
+      vis = false;
       new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(cv);
     }
+    window.addEventListener('resize', () => { if (dropped) donate.style.removeProperty('--drop-from'); });
     render(0);
     requestAnimationFrame(loop);
   })();
